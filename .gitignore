@@ -1,0 +1,13 @@
+# Temporary files
+*.tmp
+*.log
+
+# Old/backup PNG files (keep only images/ directory)
+*.png
+!images/*.png
+
+# macOS
+.DS_Store
+
+# Linux
+*~

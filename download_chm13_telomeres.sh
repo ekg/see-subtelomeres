@@ -1,0 +1,79 @@
+#!/bin/bash
+
+# Download UCSC Genome Browser images for first and last 200kb of all CHM13 chromosomes
+# Shows repeat annotations and gene tracks with names
+
+# CHM13 chromosome lengths (from UCSC hs1 assembly)
+declare -A chr_lengths=(
+    ["chr1"]=248387328
+    ["chr2"]=242696752
+    ["chr3"]=201105948
+    ["chr4"]=193574945
+    ["chr5"]=182045439
+    ["chr6"]=172126628
+    ["chr7"]=160567428
+    ["chr8"]=146259331
+    ["chr9"]=150617247
+    ["chr10"]=134758134
+    ["chr11"]=135127769
+    ["chr12"]=133324548
+    ["chr13"]=113566686
+    ["chr14"]=101161492
+    ["chr15"]=99753195
+    ["chr16"]=96330374
+    ["chr17"]=84276897
+    ["chr18"]=80542538
+    ["chr19"]=61707364
+    ["chr20"]=66210255
+    ["chr21"]=45090682
+    ["chr22"]=51324926
+    ["chrX"]=154259566
+    ["chrY"]=62460029
+    ["chrM"]=16569
+)
+
+# Region size (200kb)
+REGION_SIZE=200000
+
+# Output directory
+OUTPUT_DIR="images"
+mkdir -p "$OUTPUT_DIR"
+
+# UCSC parameters for tracks
+DB="hs1"  # CHM13 assembly
+TRACKS="knownGene=pack&rmsk=dense"  # Genes (packed) and Repeat Masker (dense)
+PIX=2000  # Image width in pixels
+
+echo "Downloading CHM13 telomeric region images from UCSC Genome Browser..."
+echo "Database: $DB (CHM13)"
+echo "Tracks: Genes (pack), Repeats (dense)"
+echo "Region size: ${REGION_SIZE}bp (200kb)"
+echo ""
+
+for chr in "${!chr_lengths[@]}"; do
+    length=${chr_lengths[$chr]}
+
+    # Skip mitochondrial chromosome (too small)
+    if [ "$chr" = "chrM" ]; then
+        echo "Skipping $chr (too small for 200kb regions)"
+        continue
+    fi
+
+    # Calculate last region coordinates
+    last_start=$((length - REGION_SIZE))
+    last_end=$length
+
+    # Download first 200kb
+    first_url="https://genome.ucsc.edu/cgi-bin/hgRenderTracks?db=${DB}&position=${chr}:1-${REGION_SIZE}&${TRACKS}&pix=${PIX}"
+    echo "Downloading ${chr} first 200kb..."
+    wget -q -O "${OUTPUT_DIR}/${chr}_first_200kb.png" "$first_url"
+
+    # Download last 200kb
+    last_url="https://genome.ucsc.edu/cgi-bin/hgRenderTracks?db=${DB}&position=${chr}:${last_start}-${last_end}&${TRACKS}&pix=${PIX}"
+    echo "Downloading ${chr} last 200kb..."
+    wget -q -O "${OUTPUT_DIR}/${chr}_last_200kb.png" "$last_url"
+done
+
+echo ""
+echo "Download complete! Images saved in ${OUTPUT_DIR}/"
+echo "Total images: $(ls -1 ${OUTPUT_DIR}/*.png | wc -l)"
